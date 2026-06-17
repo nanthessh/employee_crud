@@ -4,6 +4,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using System.Data;
 using Dapper;
+using Microsoft.Identity.Client;
 
 
 namespace Infrastructure.Repositories
@@ -22,32 +23,58 @@ namespace Infrastructure.Repositories
 
         public async Task<IEnumerable<EmployeeDto>> GetAllEmployeesAsync()
         {
-            var conn = CreateConnection();
+            using var conn = CreateConnection();
 
             return await conn.QueryAsync<EmployeeDto>("sp_GetAllEmployees", commandType: CommandType.StoredProcedure);
 
         }
 
-        public Task<int> CreateEmployeeAsync(EmployeeDto employeeDto)
+        public async Task<int> CreateEmployeeAsync(EmployeeDto employee)
         {
-            throw new NotImplementedException();
+            using var conn = CreateConnection();
+
+            var param = new
+            {
+                Name = employee.Name,
+                Email = employee.Email,
+                DepartmentId = employee.DepartmentId,
+                Salary = employee.Salary,
+                JoinedDate = employee.JoinedDate
+            };
+
+            return await conn.ExecuteAsync(
+                "sp_InsertEmployee",
+                param,
+                commandType: CommandType.StoredProcedure);
         }
 
-        public Task<int> DeleteEmployeeAsync(int id)
+        public async Task<int> DeleteEmployeeAsync(int id)
         {
 
-            throw new NotImplementedException();
+            using var conn = CreateConnection();
+            return await conn.ExecuteAsync(
+                "sp_DeleteEmployee",
+                new { Id = id },
+                commandType: CommandType.StoredProcedure);
         }
 
 
         public async Task<EmployeeDto> GetByIdEmployeeAsync(int id)
         {
-            throw new NotImplementedException();
+            using var conn = CreateConnection();
+            return await conn.QueryFirstOrDefaultAsync<EmployeeDto>(
+                "sp_GetEmployeeById",
+                new { Id = id }, 
+                commandType: CommandType.StoredProcedure);
         }
 
-        public Task<int> UpdateEmployeeAsync(EmployeeDto employeeDto)
+        public async Task<int> UpdateEmployeeAsync(EmployeeDto employee)
         {
-            throw new NotImplementedException();
+            using var conn = CreateConnection();
+            return await conn.ExecuteAsync(
+                "sp_UpdateEmployee",
+                employee,
+                commandType: CommandType.StoredProcedure);
         }
     }
 }
